@@ -304,13 +304,23 @@ func (s *ServiceImpl) GetNavTree(c *contextmodel.ReqContext, prefs *pref.Prefere
 	return treeRoot, nil
 }
 
-func checkTeamPermission(roles []int64, role int64) (bool){
-   	for _, r := range roles {
-       	if r == role {
-       		return true
-       	}
-    }
-    return false
+// buildStarredNavLink returns the Starred section for signed-in users. Stars cover
+// plugin kinds, so dashboard read access is not required to have something starred.
+// The section is empty: the client fills it with the user's starred items
+// (useSyncStarredItemsInNav).
+func (s *ServiceImpl) buildStarredNavLink(c *contextmodel.ReqContext) *navtree.NavLink {
+	if !c.IsSignedIn {
+		return nil
+	}
+	return &navtree.NavLink{
+		Text:           "Starred",
+		Id:             "starred",
+		Icon:           "star",
+		SortWeight:     navtree.WeightSavedItems,
+		Children:       []*navtree.NavLink{},
+		EmptyMessageId: "starred-empty",
+		Url:            s.cfg.AppSubURL + "/dashboards?starred",
+	}
 }
 
 func (s *ServiceImpl) getHomeNode(c *contextmodel.ReqContext, prefs *pref.Preference) *navtree.NavLink {
